@@ -1,0 +1,135 @@
+services:
+
+  # PostgreSQL Database Container
+  postgres:
+    image: postgres:16
+
+    # Container name in Docker Desktop
+    container_name: ap_postgres
+
+    # Restart container automatically
+    restart: always
+
+    # Load environment variables from root .env
+    env_file:
+      - .env
+
+    # Expose PostgreSQL port
+    ports:
+      - "5432:5432"
+
+    # Persist database data
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    # Connect to the shared project network
+    networks:
+      - ap_network
+
+    # Check database health before backend starts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+
+  # FastAPI Backend Container
+  backend:
+    build:
+
+      # Backend Dockerfile location
+      context: ./backend
+
+    # Container name in Docker Desktop
+    container_name: ap_backend
+
+    # Restart backend automatically
+    restart: always
+
+    # Load environment variables
+    env_file:
+      - .env
+
+    # Map backend port
+    ports:
+      - "${BACKEND_PORT}:8000"
+
+    # Sync backend files
+    volumes:
+      - ./backend:/app
+
+    # Connect to the shared project network
+    networks:
+      - ap_network
+
+    # Start backend after PostgreSQL becomes healthy
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    # Start FastAPI server
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+
+
+
+  # Next.js Frontend Container
+  frontend:
+    build:
+
+      # Frontend Dockerfile location
+      context: ./frontend
+
+    # Container name in Docker Desktop
+    container_name: ap_frontend
+
+    # Restart frontend automatically
+    restart: always
+
+    # Load environment variables
+    env_file:
+      - .env
+
+    # Map frontend port
+    ports:
+      - "${FRONTEND_PORT}:3000"
+
+    # Sync frontend files
+    volumes:
+      - ./frontend:/app
+
+      # Prevent node_modules conflict
+      - /app/node_modules
+
+    # Connect to the shared project network
+    networks:
+      - ap_network
+
+    # Start frontend after backend
+    depends_on:
+      - backend
+
+    # Start Next.js development server
+    command: npm run dev
+
+
+
+# Persistent Docker Volumes
+volumes:
+
+  # PostgreSQL storage
+  postgres_data:
+
+
+# Shared network for all containers in this stack
+networks:
+
+  # Named network to avoid relying on Docker Compose's default network
+  ap_network:
+    name: ap_automation_network
+    driver: bridge

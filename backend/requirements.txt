@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+python-dotenv
+alembic
+python-multipart
+pypdf
+pdf2image
+opencv-python-headless
+httpx
+docling
+rapidocr-onnxruntime
