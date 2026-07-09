@@ -3,8 +3,6 @@ import os
 from typing import Union, Tuple
 from fastapi import HTTPException
 
-from app.ai.ocr.providers.rapidocr_provider import RapidOCRProvider
-from app.ai.ocr.providers.docling_provider import DoclingProvider
 from app.ai.ocr.models import OCRResult
 
 logger = logging.getLogger("ap_automation.ocr_manager")
@@ -15,8 +13,11 @@ class OCRManager:
     """
     
     def __init__(self):
-        self.rapid_ocr = RapidOCRProvider.get_instance()
-        self.docling = DoclingProvider.get_instance()
+        if os.getenv("USE_LIGHTWEIGHT_OCR", "False").lower() != "true":
+            from app.ai.ocr.providers.rapidocr_provider import RapidOCRProvider
+            from app.ai.ocr.providers.docling_provider import DoclingProvider
+            self.rapid_ocr = RapidOCRProvider.get_instance()
+            self.docling = DoclingProvider.get_instance()
         
     def _execute_with_retry(self, provider, method_name: str, payload: Union[bytes, str], max_retries: int = 2) -> OCRResult:
         """Executes an OCR provider method with a basic retry loop to handle transient faults."""
@@ -44,6 +45,16 @@ class OCRManager:
         ext = os.path.splitext(filename)[1].lower()
         source_type = "pdf_upload" if ext == ".pdf" else "image_upload"
         
+        if os.getenv("USE_LIGHTWEIGHT_OCR", "False").lower() == "true":
+            from app.ai.ocr.providers.lightweight_provider import LightweightOCRProvider
+            logger.info("Routing document to LightweightOCRProvider...")
+            provider = LightweightOCRProvider.get_instance()
+            if source_type == "pdf_upload":
+                return self._execute_with_retry(provider, "extract_text_from_pdf", file_bytes, max_retries=1), source_type
+            else:
+                return self._execute_with_retry(provider, "extract_text_from_image", file_bytes, max_retries=1), source_type
+
+        # Standard OCR Flow (Heavy local models)
         if source_type == "pdf_upload":
             try:
                 logger.info("Routing PDF to DoclingProvider...")
@@ -62,3 +73,4 @@ class OCRManager:
             except Exception as rapid_err:
                 logger.error(f"RapidOCR Image extraction failed: {rapid_err}")
                 raise HTTPException(status_code=500, detail="Image OCR failed completely.")
+

@@ -14,11 +14,13 @@ from app.schema_bootstrap import ensure_database_schema_current
 from app.models.document import Document
 from app.models.document_type import DocumentType
 from app.models.audit_log import AuditLog
+from app.models.user import User
 
 
 from app.routes.document_routes import router as document_router
 from app.routes.document_type_routes import router as document_type_router
 from app.routes.audit_log_routes import router as audit_log_router
+from app.routes.auth_routes import router as auth_router
 from app.middleware.rate_limit import RateLimitMiddleware
 
 from contextlib import asynccontextmanager
@@ -60,6 +62,7 @@ app.add_middleware(RateLimitMiddleware)
 
 
 # Register API route groups.
+app.include_router(auth_router)
 app.include_router(document_router)
 app.include_router(document_type_router)
 app.include_router(audit_log_router)

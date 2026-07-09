@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+sqlalchemy
+python-dotenv
+alembic
+python-multipart
+pypdf
+httpx
+python-jose[cryptography]
+passlib[bcrypt]
+bcrypt

@@ -1,6 +1,5 @@
 import logging
 from threading import Lock
-from rapidocr import RapidOCR
 
 logger = logging.getLogger("ap_automation.ocr_engine")
 
@@ -10,14 +9,16 @@ class RapidOCREngine:
     _lock = Lock()
 
     @classmethod
-    def get_instance(cls) -> RapidOCR:
+    def get_instance(cls):
         import os
         if cls._instance is None:
             with cls._lock:
                 if cls._instance is None:
+                    from rapidocr import RapidOCR
                     logger.info("Initializing RapidOCR engine singleton...")
                     cls._instance = RapidOCR()
         return cls._instance
+
 
     @classmethod
     def warm_up(cls):

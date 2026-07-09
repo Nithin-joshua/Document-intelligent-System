@@ -23,6 +23,7 @@ from app.database import Base
 from app.models.document import Document
 from app.models.document_type import DocumentType
 from app.models.audit_log import AuditLog
+from app.models.user import User
 
 target_metadata = Base.metadata
 

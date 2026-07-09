@@ -1,6 +1,5 @@
 import logging
 from threading import Lock
-from docling.document_converter import DocumentConverter
 
 logger = logging.getLogger("ap_automation.docling_engine")
 
@@ -10,13 +9,15 @@ class DoclingEngine:
     _lock = Lock()
 
     @classmethod
-    def get_instance(cls) -> DocumentConverter:
+    def get_instance(cls):
         if cls._instance is None:
             with cls._lock:
                 if cls._instance is None:
+                    from docling.document_converter import DocumentConverter
                     logger.info("Initializing Docling DocumentConverter engine singleton...")
                     cls._instance = DocumentConverter()
         return cls._instance
+
 
     @classmethod
     def warm_up(cls):

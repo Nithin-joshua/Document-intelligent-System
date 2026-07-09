@@ -12,6 +12,10 @@ async def pre_warm_engines_async():
         logger.info("Skipping model pre-warming in testing mode.")
         return
 
+    if os.environ.get("USE_LIGHTWEIGHT_OCR", "False").lower() == "true":
+        logger.info("Skipping model pre-warming in lightweight OCR mode.")
+        return
+
     logger.info("Starting OCR and Document Parsing model pre-warming in background thread pool...")
     try:
         # Run synchronous initializations inside anyio thread pool to avoid blocking FastAPI's event loop

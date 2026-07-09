@@ -1,17 +1,38 @@
 """Database connection and session helpers."""
 
 import os
+from dotenv import load_dotenv
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import sessionmaker
 
+import socket
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+# Load environment variables
+load_dotenv()
 
+def get_database_url():
+    """Use Docker hostname when available, otherwise fall back to localhost."""
+    database_url = os.getenv("DATABASE_URL")
+    if database_url and "@postgres:5432" in database_url:
+        try:
+            socket.gethostbyname("postgres")
+        except socket.gaierror:
+            database_url = database_url.replace("@postgres:5432", "@localhost:5432")
+    return database_url
+
+DATABASE_URL = get_database_url()
 
 # Create one shared engine for the application.
-engine = create_engine(DATABASE_URL)
+if DATABASE_URL and DATABASE_URL.startswith("sqlite"):
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args={"check_same_thread": False}
+    )
+else:
+    engine = create_engine(DATABASE_URL)
+
 
 
 # Give each request its own database session.

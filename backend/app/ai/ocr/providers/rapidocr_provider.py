@@ -7,9 +7,6 @@ import logging
 from typing import Union, List, Tuple
 from threading import Lock
 import numpy as np
-import cv2
-from pdf2image import convert_from_bytes
-from rapidocr import RapidOCR
 
 from app.ai.ocr.providers.base import OCRProvider
 from app.ai.ocr.models import OCRResult, OCRBlock
@@ -40,9 +37,11 @@ class RapidOCRProvider(OCRProvider):
     def warm_up(self) -> None:
         if not hasattr(self, "engine"):
             logger.info("Initializing RapidOCR engine singleton...")
+            from rapidocr import RapidOCR
             self.engine = RapidOCR()
 
     def _resize_image(self, img: np.ndarray) -> np.ndarray:
+        import cv2
         h, w = img.shape[:2]
         if w > self.max_width:
             ratio = self.max_width / float(w)
@@ -117,7 +116,7 @@ class RapidOCRProvider(OCRProvider):
 
     def extract_text_from_image(self, image: Union[bytes, np.ndarray]) -> OCRResult:
         start_time = time.perf_counter()
-        
+        import cv2
         try:
             if isinstance(image, bytes):
                 img_array = np.frombuffer(image, dtype=np.uint8)
@@ -126,6 +125,7 @@ class RapidOCRProvider(OCRProvider):
                     raise ValueError("Could not decode image bytes.")
             else:
                 img = image
+
 
             raw_text, blocks, avg_conf = self._process_image_array(img)
             cleaned_text = self._clean_text(raw_text)
@@ -159,6 +159,7 @@ class RapidOCRProvider(OCRProvider):
             # pdf2image allows generating images one by one or in batches
             try:
                 from pdf2image.pdf2image import pdfinfo_from_path
+                from pdf2image import convert_from_bytes
                 info = pdfinfo_from_path(temp_pdf_path)
                 total_pages = info["Pages"]
                 page_count = total_pages
@@ -170,6 +171,7 @@ class RapidOCRProvider(OCRProvider):
                         continue
                     img = images[0]
                     try:
+
                         open_cv_image = np.array(img)
                         open_cv_image = open_cv_image[:, :, ::-1].copy() # RGB to BGR
                         

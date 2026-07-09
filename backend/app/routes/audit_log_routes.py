@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas.audit_log import AuditLogResponse
 from app.services.audit_log_service import get_all_audit_logs, get_audit_logs_by_document
+from app.auth.dependencies import require_admin
+from app.models.user import User
 
 # Initialize router for audit logs
 router = APIRouter(
@@ -22,7 +24,8 @@ router = APIRouter(
 def list_audit_logs(
     limit: int = Query(default=100, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
 ):
     """
     Purpose:
@@ -43,7 +46,8 @@ def list_audit_logs(
 )
 def get_document_audit_logs(
     document_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
 ):
     """
     Purpose:

@@ -11,3 +11,6 @@ opencv-python-headless
 httpx
 docling
 rapidocr-onnxruntime
+python-jose[cryptography]
+passlib[bcrypt]
+bcrypt
