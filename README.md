@@ -2,6 +2,8 @@
 
 An enterprise-grade Intelligent Document Processing (IDP) platform designed to classify, ingest, extract, validate, and search any business document (invoices, receipts, passports, resumes, utility bills, contracts, and custom forms) using dynamic AI templates, structured JSON schemas, and rule-based validation profiles.
 
+This repository is optimized for **lightweight, local-first development** with a minimal local footprint (<50 MB python packages, <2 GB total) and fast startup times.
+
 ## Table of Contents
 - [System Architecture](#system-architecture)
 - [Core Capabilities](#core-capabilities)
@@ -15,8 +17,8 @@ An enterprise-grade Intelligent Document Processing (IDP) platform designed to c
 ```mermaid
 graph TD
     UI[Next.js Frontend] <--> |REST API| API[FastAPI Backend]
-    API <--> |SQLAlchemy| DB[(PostgreSQL Database)]
-    API --> |Docling / RapidOCR + Groq / Gemini| AI[AI Extraction & Classification]
+    API <--> |SQLAlchemy| DB[(SQLite Database)]
+    API --> |Lightweight OCR / pypdf + LLM APIs| AI[AI Extraction & Classification]
     API --> |Dynamic Rule Profiles| VAL[Validation Engine]
     API --> |Immutable Logs| AUDIT[Audit Service]
 ```
@@ -35,54 +37,73 @@ graph TD
 **Backend**
 - **Framework:** FastAPI (Python 3.10)
 - **Database ORM:** SQLAlchemy + Alembic
-- **AI & OCR:** RapidOCR, Docling, Groq LLM API, Google Gemini API
+- **AI & OCR:** Pure-Python `pypdf` parser (lightweight mode), Groq LLM API, Google Gemini API, Nvidia NIM API, Hugging Face API
 
 **Frontend**
 - **Framework:** Next.js 14 (React 18 App Router)
 - **Language:** TypeScript
 - **Styling:** Tailwind CSS
 
-**Infrastructure**
-- **Containerization:** Docker & Docker Compose
-- **Database:** PostgreSQL 16
+**Database**
+- **Local Dev:** SQLite (database-agnostic SQLAlchemy config allows swapping to PostgreSQL easily)
 
 ## Directory Structure
 
 - `backend/` - Contains the FastAPI application, database schemas, dynamic models, AI extraction service, validation pipeline, and unit tests.
 - `frontend/` - Next.js web application containing the ingestion upload center, document dashboard, field editing forms, and template configuration tabs.
-- `docker-compose.yml` - Docker compose infrastructure orchestration for backend and database services.
 
 ## Local Deployment
 
 ### Prerequisites
-- Docker and Docker Compose
-- Python 3.10+ and Node.js 20+ (for local development outside containers)
+- Python 3.10+
+- Node.js 20+
+- `uv` (recommended for fast package installation) or `venv`
 
-### Installation Steps
+### Installation & Run Steps
 
-1. **Configure Environment Variables**
-   Initialize your `.env` configuration file:
-   ```bash
-   cp .env.example .env
-   ```
-   Add your respective LLM API keys (e.g. `GROQ_API_KEY`, `GEMINI_API_KEY`) to enable the AI extraction engine.
+#### 1. Configure Environment Variables
+Initialize your `.env` configuration file in the project root:
+```bash
+# Copy from example
+cp .env.example .env
+```
+Ensure `USE_LIGHTWEIGHT_OCR=True` is set to run without heavy machine learning dependencies, and select your database config:
+```env
+DATABASE_URL=sqlite:///./doc_intel.db
+USE_LIGHTWEIGHT_OCR=True
+```
+Add your respective LLM API keys (e.g., `GROQ_API_KEY`, `GEMINI_API_KEY`) to enable the AI extraction engine.
 
-2. **Provision Infrastructure**
-   Build and start the application containers:
-   ```bash
-   docker compose up --build -d
-   ```
+#### 2. Install & Start Backend
+Set up a Python virtual environment and run the backend locally:
+```bash
+cd backend
 
-3. **Verify Deployment**
-   Access the local instances via:
-   - **Frontend UI Application:** http://localhost:3000
-   - **Backend API Docs:** http://localhost:8000/docs
+# Create virtual environment and install dev dependencies
+uv venv
+uv pip install -r requirements-dev.txt
 
-4. **Database Seeding**
-   Initialize the PostgreSQL tables and populate them with the default document type profiles (Invoice, Receipt, Passport, Resume) and sample documents:
-   ```bash
-   docker compose exec backend python -m app.seed.seed_db
-   ```
+# Or using standard venv:
+# python -m venv .venv
+# source .venv/bin/activate  # Or .venv\Scripts\activate on Windows
+# pip install -r requirements-dev.txt
+
+# Seed the SQLite database with default types (Invoice, Receipt, Passport, Resume)
+python -m app.seed.seed_db
+
+# Start the FastAPI server using Uvicorn
+uvicorn app.main:app --reload --port 8080
+```
+- **Backend API Docs:** http://localhost:8080/docs
+
+#### 3. Install & Start Frontend
+Install packages and start the Next.js development server:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+- **Frontend UI Application:** http://localhost:3001
 
 ## API Reference
 
